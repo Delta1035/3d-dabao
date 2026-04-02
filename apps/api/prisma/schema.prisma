@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  password  String
+  role      String   @default("USER")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  plans LoadingPlan[]
+
+  @@map("users")
+}
+
+model Cargo {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  length      Float
+  width       Float
+  height      Float
+  weight      Float
+  type        String   @default("general")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  positions CargoPosition[]
+
+  @@map("cargo")
+}
+
+model ULD {
+  id          String @id @default(uuid())
+  code        String @unique
+  name        String
+  length      Float
+  width       Float
+  height      Float
+  maxWeight   Float  @map("max_weight")
+  tareWeight  Float  @map("tare_weight")
+  volume      Float
+  description String?
+
+  plans LoadingPlan[]
+
+  @@map("uld")
+}
+
+model LoadingPlan {
+  id                String  @id @default(uuid())
+  name              String
+  uldId             String  @map("uld_id")
+  uld               ULD     @relation(fields: [uldId], references: [id])
+  creatorId         String  @map("creator_id")
+  creator           User    @relation(fields: [creatorId], references: [id])
+  totalWeight       Float   @default(0) @map("total_weight")
+  volumeUtilization Float   @default(0) @map("volume_utilization")
+  status            String  @default("draft")
+
+  positions CargoPosition[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("loading_plans")
+}
+
+model CargoPosition {
+  id      String @id @default(uuid())
+  planId  String @map("plan_id")
+  plan    LoadingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  cargoId String @map("cargo_id")
+  cargo   Cargo  @relation(fields: [cargoId], references: [id])
+
+  x        Float
+  y        Float
+  z        Float
+  rotation Float @default(0)
+
+  @@map("cargo_positions")
+}
