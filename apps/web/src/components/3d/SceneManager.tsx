@@ -88,10 +88,10 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
         <SelectableCargo key={cargo.id} cargo={cargo} />
       ))}
 
-      {/* 控制器 - 编辑时禁用相机控制 */}
+      {/* 控制器 - Blender默认风格: 左键选中, 中键旋转, 右键缩放 */}
       <OrbitControls
         makeDefault
-        enabled={!isEditing} // 关键：编辑时禁用OrbitControls
+        enabled={!isEditing}
         enablePan={true}
         enableZoom={true}
         enableRotate={true}
@@ -99,9 +99,9 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
         maxDistance={20}
         maxPolarAngle={Math.PI / 2 - 0.1}
         mouseButtons={{
-          LEFT: undefined, // 左键不触发OrbitControls（用于选择/编辑）
-          MIDDLE: 1, // 中键平移
-          RIGHT: 0, // 右键旋转
+          LEFT: undefined, // 左键用于选择（不触发相机）
+          MIDDLE: 0, // 中键旋转 (Blender默认)
+          RIGHT: 2, // 右键缩放
         }}
       />
     </Canvas>
