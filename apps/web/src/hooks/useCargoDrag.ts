@@ -1,22 +1,27 @@
-import { useRef, useCallback, useState } from 'react'
-import { useThree, useFrame } from '@react-three/fiber'
+import { useRef, useCallback } from 'react'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useSceneStore } from '../stores/scene'
 
 interface DragState {
   isDragging: boolean
   draggedCargoId: string | null
+  draggedCargoSize: { width: number; height: number; length: number } | null
   dragOffset: THREE.Vector3
   dragPlane: THREE.Plane
 }
 
+// 网格吸附大小 (米)
+const GRID_SIZE = 0.05
+
 export function useCargoDrag() {
-  const { camera, gl, scene } = useThree()
-  const { updateCargoPosition, currentULD } = useSceneStore()
+  const { camera, gl } = useThree()
+  const { updateCargoPosition, currentULD, saveToHistory } = useSceneStore()
 
   const dragState = useRef<DragState>({
     isDragging: false,
     draggedCargoId: null,
+    draggedCargoSize: null,
     dragOffset: new THREE.Vector3(),
     dragPlane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
   })
@@ -31,24 +36,42 @@ export function useCargoDrag() {
     pointer.current.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
   }, [gl])
 
-  // 找到点击的货物
-  const findIntersectedCargo = useCallback(
-    (event: PointerEvent) => {
-      getPointerPosition(event)
-      raycaster.current.setFromCamera(pointer.current, camera)
+  // 网格吸附
+  const snapToGrid = useCallback((value: number): number => {
+    return Math.round(value / GRID_SIZE) * GRID_SIZE
+  }, [])
 
-      // 收集所有货物mesh
-      const cargoMeshes: THREE.Object3D[] = []
-      scene.traverse((obj) => {
-        if (obj.userData.isCargo) {
-          cargoMeshes.push(obj)
-        }
-      })
+  // 计算受限位置（考虑货物尺寸，确保不超出ULD边界）
+  const clampPosition = useCallback(
+    (position: THREE.Vector3, cargoSize: { width: number; height: number; length: number }) => {
+      if (!currentULD) return position
 
-      const intersects = raycaster.current.intersectObjects(cargoMeshes, true)
-      return intersects.length > 0 ? intersects[0] : null
+      const { spec } = currentULD
+      // ULD 尺寸（米）
+      const uldWidth = spec.dimensions.width / 100
+      const uldLength = spec.dimensions.length / 100
+      const uldHeight = spec.dimensions.height / 100
+
+      // 货物尺寸（米）
+      const cargoWidthM = cargoSize.width / 100
+      const cargoLengthM = cargoSize.length / 100
+      const cargoHeightM = cargoSize.height / 100
+
+      // 计算边界（考虑货物尺寸的一半，因为货物中心点在几何中心）
+      const minX = -(uldWidth / 2) + cargoWidthM / 2
+      const maxX = uldWidth / 2 - cargoWidthM / 2
+      const minZ = -(uldLength / 2) + cargoLengthM / 2
+      const maxZ = uldLength / 2 - cargoLengthM / 2
+      const minY = cargoHeightM / 2
+      const maxY = uldHeight - cargoHeightM / 2
+
+      return new THREE.Vector3(
+        Math.max(minX, Math.min(maxX, position.x)),
+        Math.max(minY, Math.min(maxY, position.y)),
+        Math.max(minZ, Math.min(maxZ, position.z))
+      )
     },
-    [camera, scene, getPointerPosition]
+    [currentULD]
   )
 
   // 开始拖拽
@@ -63,10 +86,6 @@ export function useCargoDrag() {
       raycaster.current.setFromCamera(pointer.current, camera)
 
       // 创建拖拽平面（与相机平行，高度为货物当前高度）
-      const planeNormal = new THREE.Vector3()
-      camera.getWorldDirection(planeNormal)
-      planeNormal.y = 0
-      planeNormal.normalize()
       dragState.current.dragPlane.setFromNormalAndCoplanarPoint(
         new THREE.Vector3(0, 1, 0),
         new THREE.Vector3(0, cargo.position.y, 0)
@@ -77,13 +96,16 @@ export function useCargoDrag() {
       raycaster.current.ray.intersectPlane(dragState.current.dragPlane, target)
 
       if (target) {
-        dragState.current.dragOffset.copy(target).sub(new THREE.Vector3(
-          cargo.position.x,
-          cargo.position.y,
-          cargo.position.z
-        ))
+        dragState.current.dragOffset.copy(target).sub(
+          new THREE.Vector3(cargo.position.x, cargo.position.y, cargo.position.z)
+        )
         dragState.current.isDragging = true
         dragState.current.draggedCargoId = cargoId
+        dragState.current.draggedCargoSize = {
+          width: cargo.width,
+          height: cargo.height,
+          length: cargo.length,
+        }
         gl.domElement.style.cursor = 'grabbing'
       }
     },
@@ -101,27 +123,26 @@ export function useCargoDrag() {
       const target = new THREE.Vector3()
       raycaster.current.ray.intersectPlane(dragState.current.dragPlane, target)
 
-      if (target) {
+      if (target && dragState.current.draggedCargoSize) {
         // 减去偏移量，得到新的位置
-        const newPosition = target.clone().sub(dragState.current.dragOffset)
+        let newPosition = target.clone().sub(dragState.current.dragOffset)
 
-        // 限制在ULD范围内（简单限制）
-        const { spec } = currentULD!
-        const halfWidth = spec.dimensions.width / 200 // cm to m, half
-        const halfLength = spec.dimensions.length / 200
+        // 网格吸附
+        newPosition.x = snapToGrid(newPosition.x)
+        newPosition.z = snapToGrid(newPosition.z)
 
-        newPosition.x = Math.max(-halfWidth, Math.min(halfWidth, newPosition.x))
-        newPosition.z = Math.max(-halfLength, Math.min(halfLength, newPosition.z))
+        // 限制在ULD范围内（考虑货物尺寸）
+        newPosition = clampPosition(newPosition, dragState.current.draggedCargoSize)
 
         // 更新货物位置
         updateCargoPosition(dragState.current.draggedCargoId, {
           x: newPosition.x,
-          y: Math.max(0, newPosition.y), // 防止穿地
+          y: newPosition.y,
           z: newPosition.z,
         })
       }
     },
-    [camera, currentULD, getPointerPosition, updateCargoPosition]
+    [camera, getPointerPosition, snapToGrid, clampPosition, updateCargoPosition]
   )
 
   // 结束拖拽
@@ -129,9 +150,13 @@ export function useCargoDrag() {
     if (dragState.current.isDragging) {
       dragState.current.isDragging = false
       dragState.current.draggedCargoId = null
+      dragState.current.draggedCargoSize = null
       gl.domElement.style.cursor = 'auto'
+
+      // 保存到历史记录
+      saveToHistory()
     }
-  }, [gl])
+  }, [gl, saveToHistory])
 
   return {
     startDrag,

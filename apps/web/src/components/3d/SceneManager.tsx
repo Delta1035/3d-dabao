@@ -1,7 +1,6 @@
 import { useEffect, useCallback } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls, Grid, AxesHelper, PerspectiveCamera } from '@react-three/drei'
-import * as THREE from 'three'
+import { OrbitControls, Grid, PerspectiveCamera } from '@react-three/drei'
 import ULDContainer from './ULDContainer'
 import CargoBox from './CargoBox'
 import { useSceneStore } from '../../stores/scene'
@@ -65,7 +64,7 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
       <directionalLight position={[-10, 10, -10]} intensity={0.4} />
 
       {/* 网格和坐标轴 */}
-      {showAxes && <AxesHelper args={[5]} />}
+      {showAxes && <axesHelper args={[5]} />}
       {showGrid && (
         <Grid
           args={[20, 20]}
