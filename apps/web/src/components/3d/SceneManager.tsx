@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Grid, PerspectiveCamera } from '@react-three/drei'
 import ULDContainer from './ULDContainer'
-import DraggableCargo from './DraggableCargo'
+import SelectableCargo from './SelectableCargo'
 import { useSceneStore } from '../../stores/scene'
 import { getULDSpec } from '../../lib/uld-data'
 
@@ -16,7 +16,9 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
     showGrid,
     showAxes,
     cameraPosition,
+    isEditing,
     setCurrentULD,
+    selectCargo,
   } = useSceneStore()
 
   // 初始化或更新 ULD
@@ -40,11 +42,17 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
 
   const camPos: [number, number, number] = [cameraPosition.x, cameraPosition.y, cameraPosition.z]
 
+  // 点击空白处取消选择
+  const handleBackgroundClick = () => {
+    selectCargo(null)
+  }
+
   return (
     <Canvas
       camera={{ position: camPos, fov: 50 }}
       style={{ background: '#f5f5f5', width: '100%', height: '100%' }}
       gl={{ antialias: true, alpha: true }}
+      onPointerMissed={handleBackgroundClick}
     >
       <PerspectiveCamera makeDefault position={camPos} />
 
@@ -77,18 +85,24 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
 
       {/* 货物列表 */}
       {currentULD.loadedCargo.map((cargo) => (
-        <DraggableCargo key={cargo.id} cargo={cargo} />
+        <SelectableCargo key={cargo.id} cargo={cargo} />
       ))}
 
-      {/* 控制器 */}
+      {/* 控制器 - 编辑时禁用相机控制 */}
       <OrbitControls
         makeDefault
+        enabled={!isEditing} // 关键：编辑时禁用OrbitControls
         enablePan={true}
         enableZoom={true}
         enableRotate={true}
         minDistance={1}
         maxDistance={20}
-        maxPolarAngle={Math.PI / 2 - 0.1} // 防止相机进入地面以下
+        maxPolarAngle={Math.PI / 2 - 0.1}
+        mouseButtons={{
+          LEFT: undefined, // 左键不触发OrbitControls（用于选择/编辑）
+          MIDDLE: 1, // 中键平移
+          RIGHT: 0, // 右键旋转
+        }}
       />
     </Canvas>
   )

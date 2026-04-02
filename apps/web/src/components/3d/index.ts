@@ -1,5 +1,6 @@
 export { ULDContainer } from './ULDContainer'
 export { CargoBox } from './CargoBox'
 export { SceneManager } from './SceneManager'
-export { DraggableCargo } from './DraggableCargo'
+export { SelectableCargo } from './SelectableCargo'
+export { TransformToolbar } from './TransformToolbar'
 export { DragPreview } from './DragPreview'

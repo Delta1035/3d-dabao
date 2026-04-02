@@ -11,7 +11,7 @@ import {
   EyeInvisibleOutlined,
   RotateLeftOutlined,
 } from '@ant-design/icons'
-import { SceneManager } from '../components/3d'
+import { SceneManager, TransformToolbar } from '../components/3d'
 import ExportButtons from '../components/ExportButtons'
 import ExcelImportModal from '../components/ExcelImportModal'
 import { useSceneStore } from '../stores/scene'
@@ -161,6 +161,14 @@ function EditorPage() {
                   <Option value="select">选择模式</Option>
                   <Option value="drag">拖拽模式</Option>
                 </Select>
+              </div>
+
+              {/* 3D变换工具栏 */}
+              <div>
+                <label style={{ fontWeight: 'bold' }}>变换工具:</label>
+                <div style={{ marginTop: 8 }}>
+                  <TransformToolbar />
+                </div>
               </div>
 
               {/* 显示控制 */}

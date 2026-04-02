@@ -37,6 +37,8 @@ interface SceneState {
 
   // 操作模式
   mode: 'view' | 'select' | 'drag' | 'measure'
+  toolMode: 'hand' | 'translate' | 'rotate' | 'scale' // 3D变换工具模式
+  isEditing: boolean // 是否正在编辑（用于控制OrbitControls）
   showGrid: boolean
   showAxes: boolean
   showMeasurements: boolean
@@ -54,6 +56,8 @@ interface SceneState {
   selectCargo: (cargoId: string | null) => void
   hoverCargo: (cargoId: string | null) => void
   setMode: (mode: SceneState['mode']) => void
+  setToolMode: (mode: SceneState['toolMode']) => void
+  setIsEditing: (editing: boolean) => void
   toggleGrid: () => void
   toggleAxes: () => void
   toggleMeasurements: () => void
@@ -76,6 +80,8 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   cameraPosition: { x: 5, y: 5, z: 5 },
   cameraTarget: { x: 0, y: 0, z: 0 },
   mode: 'view',
+  toolMode: 'hand',
+  isEditing: false,
   showGrid: true,
   showAxes: true,
   showMeasurements: false,
@@ -159,6 +165,8 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   hoverCargo: (cargoId) => set({ hoveredCargoId: cargoId }),
 
   setMode: (mode) => set({ mode }),
+  setToolMode: (toolMode) => set({ toolMode }),
+  setIsEditing: (isEditing) => set({ isEditing }),
 
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
   toggleAxes: () => set((state) => ({ showAxes: !state.showAxes })),
