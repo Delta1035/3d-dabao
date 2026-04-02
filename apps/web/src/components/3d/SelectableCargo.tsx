@@ -146,6 +146,23 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     [cargo.id, selectCargo]
   )
 
+  // 悬停回调
+  const handlePointerEnter = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation()
+      hoverCargo(cargo.id)
+    },
+    [cargo.id, hoverCargo]
+  )
+
+  const handlePointerLeave = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation()
+      hoverCargo(null)
+    },
+    [hoverCargo]
+  )
+
   // 工具模式映射
   const transformMode = toolMode === 'hand' ? undefined : toolMode
 
@@ -154,7 +171,16 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
 
   return (
     <>
-      {/* 货物主体 - 用于TransformControls的隐形mesh，禁用射线检测 */}
+      {/* 可视化的货物 - 带事件处理 */}
+      <CargoBox
+        cargo={cargo}
+        isHovered={isHovered}
+        onClick={handleClick}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+      />
+
+      {/* TransformControls 的隐形mesh */}
       <mesh
         ref={meshRef}
         position={[cargo.position.x, cargo.position.y, cargo.position.z]}
@@ -164,12 +190,6 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
       >
         <boxGeometry args={[cmToM(cargo.width), cmToM(cargo.height), cmToM(cargo.length)]} />
       </mesh>
-
-      {/* 可视化的货物 */}
-      <CargoBox
-        cargo={cargo}
-        isHovered={isHovered}
-      />
 
       {/* TransformControls - 只在选中且非手型工具时显示 */}
       {showTransformControls && meshRef.current && (
