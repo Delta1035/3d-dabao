@@ -287,6 +287,50 @@ function EditorPage() {
                 </div>
               </div>
 
+              {/* 货物列表 */}
+              <div>
+                <label style={{ fontWeight: 'bold' }}>货物列表:</label>
+                <div style={{ marginTop: 8, maxHeight: 200, overflow: 'auto' }}>
+                  {currentULD?.loadedCargo.length === 0 ? (
+                    <div style={{ color: '#999', fontSize: 12 }}>暂无货物</div>
+                  ) : (
+                    currentULD?.loadedCargo.map((cargo) => (
+                      <div
+                        key={cargo.id}
+                        onClick={() => selectCargo(cargo.id)}
+                        style={{
+                          padding: '6px 8px',
+                          marginBottom: 4,
+                          borderRadius: 4,
+                          border: `1px solid ${selectedCargoId === cargo.id ? '#1890ff' : '#e8e8e8'}`,
+                          background: selectedCargoId === cargo.id ? '#e6f7ff' : '#fff',
+                          cursor: 'pointer',
+                          fontSize: 12,
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span
+                            style={{
+                              width: 12,
+                              height: 12,
+                              borderRadius: 2,
+                              backgroundColor: cargo.color,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span style={{ fontWeight: selectedCargoId === cargo.id ? 'bold' : 'normal' }}>
+                            {cargo.name}
+                          </span>
+                        </div>
+                        <div style={{ marginTop: 2, color: '#666', fontSize: 11 }}>
+                          {cargo.length}×{cargo.width}×{cargo.height} cm · {cargo.weight} kg
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
               {/* 选中货物详情 */}
               {selectedCargoId && currentULD?.loadedCargo.find((c) => c.id === selectedCargoId) && (
                 <div>
