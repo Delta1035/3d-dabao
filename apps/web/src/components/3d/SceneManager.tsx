@@ -61,26 +61,7 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
       <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow />
       <directionalLight position={[-10, 10, -10]} intensity={0.4} />
 
-      {/* 网格和坐标轴 */}
-      {showAxes && <axesHelper args={[5]} />}
-      {showGrid && (
-        <Grid
-          args={[20, 20]}
-          cellSize={0.5}
-          cellThickness={0.5}
-          cellColor="#c0c0c0"
-          sectionSize={1}
-          sectionThickness={1}
-          sectionColor="#9d4edd"
-          fadeDistance={25}
-          fadeStrength={1}
-          followCamera={false}
-          infiniteGrid={false}
-          position={[0, -0.01, 0]}
-        />
-      )}
-
-      {/* ULD 容器 */}
+      {/* ULD 容器 - 无网格无坐标轴 */}
       <ULDContainer uldCode={uldCode} />
 
       {/* 货物列表 */}

@@ -47,7 +47,7 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     return Math.round(value / GRID_SIZE) * GRID_SIZE
   }, [])
 
-  // 限制位置在ULD范围内
+  // 限制位置在ULD范围内 (容器从0,0,0开始)
   const clampPosition = useCallback(
     (position: THREE.Vector3) => {
       if (!currentULD) return position
@@ -61,10 +61,11 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
       const cargoLengthM = cmToM(cargo.length)
       const cargoHeightM = cmToM(cargo.height)
 
-      const minX = -(uldWidth / 2) + cargoWidthM / 2
-      const maxX = uldWidth / 2 - cargoWidthM / 2
-      const minZ = -(uldLength / 2) + cargoLengthM / 2
-      const maxZ = uldLength / 2 - cargoLengthM / 2
+      // 货物中心点在容器范围内
+      const minX = cargoWidthM / 2
+      const maxX = uldWidth - cargoWidthM / 2
+      const minZ = cargoLengthM / 2
+      const maxZ = uldLength - cargoLengthM / 2
       const minY = cargoHeightM / 2
       const maxY = uldHeight - cargoHeightM / 2
 
@@ -82,12 +83,27 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     (position: { x: number; y: number; z: number }) => {
       if (!currentULD) return true
 
-      const boundaryCheck = checkULDBoundary(
-        { ...cargo, position },
-        currentULD.spec.dimensions
-      )
-      if (!boundaryCheck.isValid) return false
+      const { spec } = currentULD
+      const uldWidth = spec.dimensions.width / 100
+      const uldLength = spec.dimensions.length / 100
+      const uldHeight = spec.dimensions.height / 100
+      const cargoWidthM = cmToM(cargo.width)
+      const cargoLengthM = cmToM(cargo.length)
+      const cargoHeightM = cmToM(cargo.height)
 
+      // 检查边界 - 货物不能超出容器
+      const halfW = cargoWidthM / 2
+      const halfL = cargoLengthM / 2
+      const halfH = cargoHeightM / 2
+
+      if (position.x - halfW < 0) return false
+      if (position.x + halfW > uldWidth) return false
+      if (position.z - halfL < 0) return false
+      if (position.z + halfL > uldLength) return false
+      if (position.y - halfH < 0) return false
+      if (position.y + halfH > uldHeight) return false
+
+      // 检查碰撞
       const collisionCheck = checkSingleCargoCollision(
         { ...cargo, position },
         currentULD.loadedCargo

@@ -33,10 +33,12 @@ function generateRandomCargo(uldCode: string): Cargo3D {
   const width = Math.floor(Math.random() * 50) + 25
   const height = Math.floor(Math.random() * 50) + 20
 
-  // 随机位置 (在ULD范围内)
+  // 随机位置 (在ULD范围内，从0,0,0开始)
   const uldSize = spec?.dimensions || { width: 244, length: 318, height: 163 }
-  const x = ((Math.random() - 0.5) * (uldSize.width / 100 - width / 100)) / 2
-  const z = ((Math.random() - 0.5) * (uldSize.length / 100 - length / 100)) / 2
+  const availableWidth = uldSize.width / 100 - width / 100
+  const availableLength = uldSize.length / 100 - length / 100
+  const x = Math.random() * availableWidth + width / 100 / 2
+  const z = Math.random() * availableLength + length / 100 / 2
   const y = height / 200 + 0.01 // 放在地面之上
 
   return {
