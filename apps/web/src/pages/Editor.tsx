@@ -231,7 +231,9 @@ function EditorPage() {
         {/* 3D场景 */}
         <Col span={14}>
           <Card styles={{ body: { padding: 0, height: 'calc(100vh - 112px)' } }} style={{ height: '100%' }}>
+            <div style={{ width: '100%', height: '100%' }}>
             <SceneManager uldCode={selectedULD} />
+          </div>
           </Card>
         </Col>
 

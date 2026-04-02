@@ -50,13 +50,15 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
 
   if (!currentULD) return null
 
+  const camPos: [number, number, number] = [cameraPosition.x, cameraPosition.y, cameraPosition.z]
+
   return (
     <Canvas
-      camera={{ position: cameraPosition, fov: 50 }}
-      style={{ background: '#f5f5f5' }}
+      camera={{ position: camPos, fov: 50 }}
+      style={{ background: '#f5f5f5', width: '100%', height: '100%' }}
       gl={{ antialias: true, alpha: true }}
     >
-      <PerspectiveCamera makeDefault position={cameraPosition} />
+      <PerspectiveCamera makeDefault position={camPos} />
 
       {/* 灯光系统 */}
       <ambientLight intensity={0.6} />
