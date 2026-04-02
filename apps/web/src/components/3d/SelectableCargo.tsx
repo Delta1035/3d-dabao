@@ -110,7 +110,8 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     position.z = snapToGrid(position.z)
 
     // 限制在ULD范围内
-    clampPosition(position)
+    const clamped = clampPosition(position)
+    position.copy(clamped)
 
     // 实时同步到本地状态
     setLocalPosition({
