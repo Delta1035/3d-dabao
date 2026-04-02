@@ -1,10 +1,9 @@
-import { useRef, useCallback, useState } from 'react'
+import { useRef, useCallback, useState, useEffect } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { TransformControls } from '@react-three/drei'
 import { useSceneStore, type Cargo3D } from '../../stores/scene'
 import { checkSingleCargoCollision, checkULDBoundary } from '../../utils/collision'
-import CargoBox from './CargoBox'
 
 interface SelectableCargoProps {
   cargo: Cargo3D
@@ -16,6 +15,7 @@ const GRID_SIZE = 0.05 // 5cm 网格
 
 export function SelectableCargo({ cargo }: SelectableCargoProps) {
   const meshRef = useRef<THREE.Mesh>(null)
+  const outlineRef = useRef<THREE.LineSegments>(null)
   const {
     currentULD,
     selectedCargoId,
@@ -30,6 +30,14 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
   } = useSceneStore()
 
   const [isValid, setIsValid] = useState(true)
+  const [localPosition, setLocalPosition] = useState({ x: cargo.position.x, y: cargo.position.y, z: cargo.position.z })
+  const [localRotation, setLocalRotation] = useState({ x: cargo.rotation.x, y: cargo.rotation.y, z: cargo.rotation.z })
+
+  // 当 cargo.position 更新时同步本地状态
+  useEffect(() => {
+    setLocalPosition({ ...cargo.position })
+    setLocalRotation({ ...cargo.rotation })
+  }, [cargo.position, cargo.rotation])
 
   const isSelected = selectedCargoId === cargo.id
   const isHovered = hoveredCargoId === cargo.id
@@ -74,14 +82,12 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     (position: { x: number; y: number; z: number }) => {
       if (!currentULD) return true
 
-      // 检查ULD边界
       const boundaryCheck = checkULDBoundary(
         { ...cargo, position },
         currentULD.spec.dimensions
       )
       if (!boundaryCheck.isValid) return false
 
-      // 检查碰撞
       const collisionCheck = checkSingleCargoCollision(
         { ...cargo, position },
         currentULD.loadedCargo
@@ -93,7 +99,7 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     [cargo, currentULD]
   )
 
-  // TransformControls 变换事件
+  // TransformControls 变换事件 - 实时更新位置
   const handleTransformChange = useCallback(() => {
     if (!meshRef.current) return
 
@@ -105,6 +111,18 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
 
     // 限制在ULD范围内
     clampPosition(position)
+
+    // 实时同步到本地状态
+    setLocalPosition({
+      x: position.x,
+      y: position.y,
+      z: position.z,
+    })
+    setLocalRotation({
+      x: meshRef.current.rotation.x,
+      y: meshRef.current.rotation.y,
+      z: meshRef.current.rotation.z,
+    })
 
     // 验证位置
     const valid = validatePosition({ x: position.x, y: position.y, z: position.z })
@@ -119,14 +137,12 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     setIsEditing(false)
 
     if (meshRef.current && isValid) {
-      // 保存最终位置
       updateCargoPosition(cargo.id, {
         x: meshRef.current.position.x,
         y: meshRef.current.position.y,
         z: meshRef.current.position.z,
       })
 
-      // 保存旋转
       updateCargoRotation(cargo.id, {
         x: meshRef.current.rotation.x,
         y: meshRef.current.rotation.y,
@@ -169,29 +185,42 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
   // 如果选中且不是手型工具，显示TransformControls
   const showTransformControls = isSelected && transformMode && toolMode !== 'hand'
 
+  // 尺寸
+  const size: [number, number, number] = [cmToM(cargo.width), cmToM(cargo.height), cmToM(cargo.length)]
+
+  // 计算发光效果
+  const emissiveIntensity = isSelected ? 0.3 : isHovered ? 0.15 : 0
+
   return (
     <>
-      {/* 可视化的货物 - 带事件处理 */}
-      <CargoBox
-        cargo={cargo}
-        isHovered={isHovered}
+      {/* 货物主体 - 用于TransformControls */}
+      <mesh
+        ref={meshRef}
+        position={[localPosition.x, localPosition.y, localPosition.z]}
+        rotation={[localRotation.x, localRotation.y, localRotation.z]}
         onClick={handleClick}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
-      />
-
-      {/* TransformControls 的隐形mesh */}
-      <mesh
-        ref={meshRef}
-        position={[cargo.position.x, cargo.position.y, cargo.position.z]}
-        rotation={[cargo.rotation.x, cargo.rotation.y, cargo.rotation.z]}
-        visible={false}
-        raycast={() => null}
       >
-        <boxGeometry args={[cmToM(cargo.width), cmToM(cargo.height), cmToM(cargo.length)]} />
+        <boxGeometry args={size} />
+        <meshStandardMaterial
+          color={cargo.color}
+          emissive={cargo.color}
+          emissiveIntensity={emissiveIntensity}
+        />
       </mesh>
 
-      {/* TransformControls - 只在选中且非手型工具时显示 */}
+      {/* 边框 */}
+      <lineSegments
+        ref={outlineRef}
+        position={[localPosition.x, localPosition.y, localPosition.z]}
+        rotation={[localRotation.x, localRotation.y, localRotation.z]}
+      >
+        <edgesGeometry args={[new THREE.BoxGeometry(size[0] + 0.02, size[1] + 0.02, size[2] + 0.02)]} />
+        <lineBasicMaterial color={isValid ? (isSelected ? '#ffff00' : '#333333') : '#ff0000'} linewidth={isSelected ? 2 : 1} />
+      </lineSegments>
+
+      {/* TransformControls */}
       {showTransformControls && meshRef.current && (
         <TransformControls
           object={meshRef.current}
@@ -200,30 +229,16 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
           onMouseDown={handleTransformStart}
           onMouseUp={handleTransformEnd}
           size={0.8}
-          showX={isValid}
-          showY={isValid}
-          showZ={isValid}
         />
       )}
 
-      {/* 选中高亮框 */}
+      {/* 尺寸标签 */}
       {isSelected && (
-        <group
-          position={[cargo.position.x, cargo.position.y, cargo.position.z]}
-          rotation={[cargo.rotation.x, cargo.rotation.y, cargo.rotation.z]}
-        >
-          <lineSegments>
-            <edgesGeometry
-              args={[
-                new THREE.BoxGeometry(
-                  cmToM(cargo.width) + 0.02,
-                  cmToM(cargo.height) + 0.02,
-                  cmToM(cargo.length) + 0.02
-                ),
-              ]}
-            />
-            <lineBasicMaterial color={isValid ? '#ffff00' : '#ff0000'} linewidth={3} />
-          </lineSegments>
+        <group position={[localPosition.x, localPosition.y, localPosition.z]} rotation={[localRotation.x, localRotation.y, localRotation.z]}>
+          <mesh position={[0, size[1] / 2 + 0.1, 0]}>
+            <planeGeometry args={[0.8, 0.15]} />
+            <meshBasicMaterial transparent opacity={0} />
+          </mesh>
         </group>
       )}
     </>
