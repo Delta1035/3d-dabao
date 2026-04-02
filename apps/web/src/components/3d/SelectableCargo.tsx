@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { TransformControls } from '@react-three/drei'
 import { useSceneStore, type Cargo3D } from '../../stores/scene'
-import { checkSingleCargoCollision, checkULDBoundary } from '../../utils/collision'
+import { checkSingleCargoCollision, checkULDBoundary, resolveCollision } from '../../utils/collision'
 
 interface SelectableCargoProps {
   cargo: Cargo3D
@@ -129,6 +129,16 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     const clamped = clampPosition(position)
     position.copy(clamped)
 
+    // 解决与其他货物的碰撞
+    if (currentULD) {
+      const resolved = resolveCollision(
+        { x: position.x, y: position.y, z: position.z },
+        cargo,
+        currentULD.loadedCargo
+      )
+      position.set(resolved.x, resolved.y, resolved.z)
+    }
+
     // 实时同步到本地状态
     setLocalPosition({
       x: position.x,
@@ -144,7 +154,7 @@ export function SelectableCargo({ cargo }: SelectableCargoProps) {
     // 验证位置
     const valid = validatePosition({ x: position.x, y: position.y, z: position.z })
     setIsValid(valid)
-  }, [snapToGrid, clampPosition, validatePosition])
+  }, [snapToGrid, clampPosition, validatePosition, currentULD, cargo])
 
   const handleTransformStart = useCallback(() => {
     setIsEditing(true)

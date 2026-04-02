@@ -143,6 +143,78 @@ export function checkSingleCargoCollision(
   }
 }
 
+// 计算碰撞重叠量
+function getOverlap(a: BoundingBox, b: BoundingBox): { x: number; y: number; z: number } {
+  return {
+    x: Math.min(a.maxX - b.minX, b.maxX - a.minX),
+    y: Math.min(a.maxY - b.minY, b.maxY - a.minY),
+    z: Math.min(a.maxZ - b.minZ, b.maxZ - a.minZ),
+  }
+}
+
+// 将货物推出碰撞位置
+export function resolveCollision(
+  position: { x: number; y: number; z: number },
+  cargo: Cargo3D,
+  existingCargoList: Cargo3D[]
+): { x: number; y: number; z: number } {
+  const GRID_SIZE = 0.01 // 1cm 增量
+
+  let newPos = { ...position }
+  let iterations = 0
+  const maxIterations = 100
+
+  while (iterations < maxIterations) {
+    const newBox = getCargoBoundingBox(newPos, cargo)
+    let hasCollision = false
+    let minOverlap = Infinity
+    let pushDir: 'x' | 'y' | 'z' | null = null
+    let pushSign = 0
+
+    for (const other of existingCargoList) {
+      if (other.id === cargo.id) continue
+
+      const otherBox = getCargoBoundingBox(other.position, other)
+
+      if (checkAABBCollision(newBox, otherBox)) {
+        hasCollision = true
+        const overlap = getOverlap(newBox, otherBox)
+
+        // 找到最小重叠轴
+        if (overlap.x < minOverlap) {
+          minOverlap = overlap.x
+          // 判断推正还是负方向
+          pushDir = 'x'
+          pushSign = newPos.x > other.position.x ? 1 : -1
+        }
+        if (overlap.y < minOverlap) {
+          minOverlap = overlap.y
+          pushDir = 'y'
+          pushSign = newPos.y > other.position.y ? 1 : -1
+        }
+        if (overlap.z < minOverlap) {
+          minOverlap = overlap.z
+          pushDir = 'z'
+          pushSign = newPos.z > other.position.z ? 1 : -1
+        }
+      }
+    }
+
+    if (!hasCollision) break
+
+    // 沿最小重叠轴方向推出
+    if (pushDir) {
+      if (pushDir === 'x') newPos.x += GRID_SIZE * pushSign
+      else if (pushDir === 'y') newPos.y += GRID_SIZE * pushSign
+      else if (pushDir === 'z') newPos.z += GRID_SIZE * pushSign
+    }
+
+    iterations++
+  }
+
+  return newPos
+}
+
 // 计算货物的底部支撑（用于堆叠检查）
 export function getSupportingCargo(
   cargo: Cargo3D,
