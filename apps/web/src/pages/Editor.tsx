@@ -12,6 +12,8 @@ import {
   RotateLeftOutlined,
 } from '@ant-design/icons'
 import { SceneManager } from '../components/3d'
+import ExportButtons from '../components/ExportButtons'
+import ExcelImportModal from '../components/ExcelImportModal'
 import { useSceneStore } from '../stores/scene'
 import { getULDList, getULDSpec, getCargoTypeColor, getCargoTypeLabel, CARGO_TYPES } from '../lib/uld-data'
 import type { Cargo3D } from '../stores/scene'
@@ -221,9 +223,7 @@ function EditorPage() {
               <Button icon={<SaveOutlined />} block>
                 保存方案
               </Button>
-              <Button icon={<ExportOutlined />} block>
-                导出报告
-              </Button>
+              <ExportButtons />
             </Space>
           </Card>
         </Col>

@@ -1,8 +1,8 @@
-import { useEffect, useCallback } from 'react'
+import { useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Grid, PerspectiveCamera } from '@react-three/drei'
 import ULDContainer from './ULDContainer'
-import CargoBox from './CargoBox'
+import DraggableCargo from './DraggableCargo'
 import { useSceneStore } from '../../stores/scene'
 import { getULDSpec } from '../../lib/uld-data'
 
@@ -13,14 +13,10 @@ interface SceneManagerProps {
 export function SceneManager({ uldCode }: SceneManagerProps) {
   const {
     currentULD,
-    selectedCargoId,
-    hoveredCargoId,
     showGrid,
     showAxes,
     cameraPosition,
     setCurrentULD,
-    selectCargo,
-    hoverCargo,
   } = useSceneStore()
 
   // 初始化或更新 ULD
@@ -39,14 +35,6 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
       })
     }
   }, [uldCode, currentULD, setCurrentULD])
-
-  // 处理货物点击
-  const handleCargoClick = useCallback(
-    (cargoId: string) => {
-      selectCargo(selectedCargoId === cargoId ? null : cargoId)
-    },
-    [selectedCargoId, selectCargo]
-  )
 
   if (!currentULD) return null
 
@@ -89,14 +77,7 @@ export function SceneManager({ uldCode }: SceneManagerProps) {
 
       {/* 货物列表 */}
       {currentULD.loadedCargo.map((cargo) => (
-        <CargoBox
-          key={cargo.id}
-          cargo={cargo}
-          isHovered={hoveredCargoId === cargo.id}
-          onClick={() => handleCargoClick(cargo.id)}
-          onPointerEnter={() => hoverCargo(cargo.id)}
-          onPointerLeave={() => hoverCargo(null)}
-        />
+        <DraggableCargo key={cargo.id} cargo={cargo} />
       ))}
 
       {/* 控制器 */}
